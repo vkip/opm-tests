@@ -1,0 +1,203 @@
+-- This reservoir simulation deck is made available under the Open Database
+-- License: http://opendatacommons.org/licenses/odbl/1.0/. Any rights in
+-- individual contents of the database are licensed under the Database Contents
+-- License: http://opendatacommons.org/licenses/dbcl/1.0/
+
+-- Copyright (C) 2026 Equinor
+
+-- Workover procedure CON (WORKTHP) of two producers, with a workover rig that
+-- takes 40 days for each workover (WORKLIM).  A workover is postponed while
+-- the rig is occupied until the end of the time step.
+
+------------------------------------------------------------------------
+RUNSPEC
+------------------------------------------------------------------------
+
+TITLE
+ WORKTHP WORKLIM
+
+DIMENS
+ 19 10 6 /
+
+OIL
+WATER
+
+METRIC
+
+START
+ 1 'JAN' 2020 /
+
+WELLDIMS
+ 3 6 1 3 /
+
+VFPPDIMS
+ 7 3 5 2 1 1 /
+
+TABDIMS
+ 1 1 20 20 /
+
+EQLDIMS
+ 1 /
+
+UNIFIN
+UNIFOUT
+
+------------------------------------------------------------------------
+GRID
+------------------------------------------------------------------------
+
+INIT
+
+DX
+ 1140*50.0 /
+DY
+ 1140*50.0 /
+DZ
+ 1140*5.0 /
+BOX
+ 1 19 1 10 1 1 /
+TOPS
+ 190*2000.0 /
+ENDBOX
+
+PORO
+ 1140*0.25 /
+
+PERMX
+ 190*500.0
+ 190*500.0
+ 190*600.0
+ 190*700.0
+ 190*800.0
+ 190*3000.0 /
+
+COPY
+ PERMX PERMY /
+ PERMX PERMZ /
+/
+
+MULTIPLY
+ PERMZ 0.01 /
+/
+
+------------------------------------------------------------------------
+PROPS
+------------------------------------------------------------------------
+
+INCLUDE
+ 'include/workthp_props.inc' /
+
+------------------------------------------------------------------------
+SOLUTION
+------------------------------------------------------------------------
+
+EQUIL
+ 2000.0 205.0 2100.0 0.0 1* 0.0 /
+
+RPTRST
+ 'BASIC=2' /
+
+------------------------------------------------------------------------
+SUMMARY
+------------------------------------------------------------------------
+
+FOPR
+FWPR
+FWCT
+FOPT
+FWPT
+WOPR
+ /
+WWPR
+ /
+WWCT
+ /
+WBHP
+ /
+WTHP
+ /
+WMCTL
+ /
+WWIR
+ /
+COPR
+ 'P1' /
+ 'P2' /
+/
+CWPR
+ 'P1' /
+ 'P2' /
+/
+CWCT
+ 'P1' /
+ 'P2' /
+/
+
+------------------------------------------------------------------------
+SCHEDULE
+------------------------------------------------------------------------
+
+INCLUDE
+ 'include/workthp_vfp.inc' /
+
+WELSPECS
+ 'P1' 'G1'  1  1 1* 'OIL' /
+ 'P2' 'G1' 19  1 1* 'OIL' /
+ 'I1' 'G1' 10 10 1* 'WATER' /
+/
+
+COMPDAT
+ 'P1' 2* 1 6 'OPEN' 2* 0.2 /
+ 'P2' 2* 1 6 'OPEN' 2* 0.2 /
+ 'I1' 2* 1 6 'OPEN' 2* 0.2 /
+/
+
+-- Producers under THP control, without rate targets.
+WCONPROD
+ 'P1' 'OPEN' 'THP' 1* 4* 50.0 25.0 1 /
+ 'P2' 'OPEN' 'THP' 1* 4* 50.0 25.0 1 /
+/
+
+WCONINJE
+ 'I1' 'WATER' 'OPEN' 'RATE' 4000.0 1* 230.0 /
+/
+
+WORKTHP
+ 'P*' 'CON' /
+/
+
+-- Each workover occupies the workover rig for 40 days.
+WORKLIM
+ 40.0 /
+
+TSTEP
+ 30*30 /
+
+-- Neither producer can flow at the raised THP limit.  P1 is worked over
+-- first, and the workover of P2 is postponed until the rig is free.
+WCONPROD
+ 'P1' 'OPEN' 'THP' 1* 4* 50.0 80.0 1 /
+ 'P2' 'OPEN' 'THP' 1* 4* 50.0 80.0 1 /
+/
+
+TSTEP
+ 1 /
+
+WCONPROD
+ 'P1' 'OPEN' 'THP' 1* 4* 50.0 25.0 1 /
+ 'P2' 'OPEN' 'THP' 1* 4* 50.0 25.0 1 /
+/
+
+TSTEP
+ 29 30 /
+
+-- P2 cannot flow at the raised THP limit, and is worked over when the rig is
+-- free.
+WCONPROD
+ 'P2' 'OPEN' 'THP' 1* 4* 50.0 80.0 1 /
+/
+
+TSTEP
+ 4*30 /
+
+END
